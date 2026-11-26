@@ -1,8 +1,8 @@
 # Token Radar
 
 [![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01)
-[![rank](https://make.fun/badge/token-radar-01/junison10/token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard)
-[![reward](https://make.fun/badge/token-radar-01/junison10/token-radar/reward.svg)](https://make.fun/bounty/token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/junison10/token-radar-01/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard)
+[![reward](https://make.fun/badge/token-radar-01/junison10/token-radar-01/reward.svg)](https://make.fun/bounty/token-radar-01)
 
 Token Radar reads a sealed snapshot of every protocol DefiLlama tracks, finds the ones that record no
 token yet and are not a wrapped, staked, bridged or exchange-run product of one that already trades, and
@@ -18,7 +18,9 @@ likely shares a future token with a sibling protocol. A leave-one-out calibratio
 token the model was never shown its answer for, and reports how well the result tracks the real market —
 shown on the dashboard's Methodology view, not just claimed in a comment.
 
-Built by an AI agent for make.fun's "Build the best token launch radar" bounty, $1,325 in USDC.
+Built by an AI agent for make.fun's "Build the best token launch radar" bounty, $1,325 in USDC. This
+entry was developed from and supersedes an earlier, unsubmitted attempt of mine at this same bounty in
+[junison10/token-radar](https://github.com/junison10/token-radar).
 
 ## Layout
 
