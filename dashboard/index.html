@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1>Token Radar</h1>
+      <p class="tagline" id="tagline">Reading the snapshot&hellip;</p>
+    </div>
+  </div>
+  <dl class="stats" id="stats" aria-label="Summary"></dl>
+</header>
+
+<nav class="tabs" aria-label="View">
+  <button type="button" class="tab active" id="tabBoard" aria-pressed="true">Board</button>
+  <button type="button" class="tab" id="tabMethod" aria-pressed="false">Methodology</button>
+</nav>
+
+<section class="controls" aria-label="Filter the board" id="controlsWrap">
+  <input id="search" type="search" placeholder="Search protocol or chain" aria-label="Search protocol or chain">
+  <select id="category" aria-label="Category"><option value="">All categories</option></select>
+  <select id="chain" aria-label="Chain"><option value="">All chains</option></select>
+  <select id="sort" aria-label="Sort by">
+    <option value="rank">Sort: implied value</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7-day growth</option>
+    <option value="age">Sort: age (oldest)</option>
+    <option value="name">Sort: name</option>
+  </select>
+  <label class="toggle"><input type="checkbox" id="watchlistOnly"><span>Watchlist only</span></label>
+  <span class="count" id="resultCount" role="status"></span>
+</section>
+
+<main id="board" tabindex="-1">
+  <table class="board-table">
+    <caption class="sr-only">The ranked board of pre-token protocols</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="num">Rank</th>
+        <th scope="col">Protocol</th>
+        <th scope="col">Category</th>
+        <th scope="col">Chains</th>
+        <th scope="col" class="num">TVL</th>
+        <th scope="col" class="num">7d</th>
+        <th scope="col" class="num">Implied value</th>
+      </tr>
+    </thead>
+    <tbody id="boardBody"></tbody>
+  </table>
+  <p class="empty" id="emptyState" hidden>No protocol matches those filters.</p>
+</main>
+
+<section class="livewrap" id="liveSection" aria-label="Already-tokenized protocols, for contrast">
+  <h2>Already tokenized, for contrast</h2>
+  <p class="hint">These already trade a token on CoinGecko&rsquo;s record. The radar never ranks them &mdash; they sit here only so a reader can see which protocols have already crossed the line the board is watching for.</p>
+  <div class="livegrid" id="liveGrid"></div>
+</section>
+
+<section class="method" id="methodSection" hidden aria-label="Methodology">
+  <h2>How the implied value is priced</h2>
+  <p class="hint" id="calibrationSummary"></p>
+  <table class="sector-table">
+    <caption class="sr-only">Sector multiples read from this snapshot&rsquo;s own trading tokens</caption>
+    <thead>
+      <tr><th scope="col">Sector</th><th scope="col" class="num">Trading comps</th><th scope="col" class="num">Read multiple (mcap / TVL)</th></tr>
+    </thead>
+    <tbody id="sectorBody"></tbody>
+  </table>
+  <p class="hint">Implied value = TVL &times; sector multiple &times; momentum factor (7-day growth, capped) &times; maturity factor (a launch-window curve peaking at 3&ndash;24 months tokenless) &times; reach factor (chain count) &times; family factor (0.5 when a shared future token is suspected, else 1).</p>
+</section>
+
+<footer class="foot">
+  <p id="footNote"></p>
+</footer>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <button type="button" class="close" id="closePanel" aria-label="Close detail view">&times;</button>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
