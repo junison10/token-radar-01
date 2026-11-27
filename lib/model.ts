@@ -403,6 +403,39 @@ function capitalTier(tvlUsd: number): number {
   return 35;
 }
 
+// A rough gas-cost tier by chain, cheapest first: not the snapshot's data (it carries none), but a
+// coarse, defensible grouping that lets the plan put the position on the cheapest chain a multi-chain
+// protocol already runs on, so gas never eats an outsized share of a small farm ticket.
+const CHEAP_CHAINS = new Set(['Solana', 'Base', 'Arbitrum', 'Optimism', 'Polygon', 'BSC', 'Avalanche', 'Sui', 'Aptos', 'Tron', 'Hyperliquid L1', 'Berachain', 'Sonic', 'Mantle', 'Linea', 'Scroll', 'Blast']);
+const EXPENSIVE_CHAINS = new Set(['Ethereum', 'Bitcoin']);
+
+function gasTier(chainName: string): number {
+  if (CHEAP_CHAINS.has(chainName)) return 0;
+  if (EXPENSIVE_CHAINS.has(chainName)) return 2;
+  return 1;
+}
+
+/** The cheapest chain to farm on among a protocol's own, so a small ticket is not eaten by gas. */
+function cheapestChain(chains: string[]): string {
+  if (chains.length === 0) return 'its main chain';
+  return chains.reduce((best, c) => (gasTier(c) < gasTier(best) ? c : best), chains[0]!);
+}
+
+function gasEstimate(chainName: string, capital: number): number {
+  const tier = gasTier(chainName);
+  const base = tier === 0 ? 1 : tier === 1 ? 4 : 9;
+  return capital >= 150 ? base + 4 : base;
+}
+
+/** A dollar amount in the plan's words: $2.75B, $513.8M, $42.0K or a whole $ figure below that. */
+function moneyWords(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  if (abs >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
+  return `$${n.toFixed(0)}`;
+}
+
 function primaryAction(p: SnapshotProtocol, capital: number, chain: string): string {
   const c = (p.category ?? '').toLowerCase();
   const name = p.name;
@@ -465,8 +498,9 @@ export function stepText(step: FarmStep): string {
  * twice for two different protocols.
  */
 export function farmSteps(p: SnapshotProtocol, v: Valuation): FarmStep[] {
-  const chain = p.chains.length > 0 ? p.chains[0]! : 'its main chain';
+  const chain = cheapestChain(p.chains);
   const capital = capitalTier(p.tvl_usd);
+  const gas = gasEstimate(chain, capital);
   const momentum = momentumNote(v.momentum_pct);
   const hold = holdWindowNote(v.age_days, v.maturity_factor);
 
@@ -477,14 +511,14 @@ export function farmSteps(p: SnapshotProtocol, v: Valuation): FarmStep[] {
       time: '5 minutes',
     },
     {
-      text: primaryAction(p, capital, chain),
-      cost: `$${capital} of capital plus about $${capital >= 150 ? 10 : 5} of gas to open the position`,
+      text: `${primaryAction(p, capital, chain)}${p.chains.length > 1 && chain !== p.chains[0] ? ` (farming on ${chain} rather than ${p.chains[0]}, its cheaper chain)` : ''}`,
+      cost: `$${capital} of capital plus about $${gas} of gas to open the position`,
       time: '15 minutes to set up',
     },
   ];
 
   if (p.chains.length > 1) {
-    const others = p.chains.slice(1, 4).join(', ');
+    const others = p.chains.filter((c) => c !== chain).slice(0, 3).join(', ');
     steps.push({
       text: `Repeat the same position on ${Math.min(p.chains.length - 1, 3)} of its other chains (${others}) with the same capital split evenly, since it is deployed on ${p.chains.length} chains in total.`,
       cost: `the same $${capital} split across those chains, plus one gas fee per chain`,
@@ -500,6 +534,13 @@ export function farmSteps(p: SnapshotProtocol, v: Valuation): FarmStep[] {
 
   steps.push({ text: momentum.text, cost: momentum.cost, time: momentum.time });
   steps.push({ text: hold.text, cost: 'the capital above stays in the position', time: hold.time });
+
+  const exitFloor = Math.round(p.tvl_usd * 0.7);
+  steps.push({
+    text: `Set an exit rule now, before any signal tempts you off it: withdraw if ${p.name}'s TVL falls below ${moneyWords(exitFloor)} (30% under today's ${moneyWords(p.tvl_usd)}), since a shrinking protocol is a worse place to wait for a token than a growing one.`,
+    cost: `about $${gas} of gas to withdraw if it triggers`,
+    time: 'check weekly alongside the momentum step above',
+  });
 
   if (v.family_reason !== null) {
     const why = v.family_reason === 'name_shared_with_trading_token'
@@ -548,6 +589,7 @@ export interface BoardRow {
     family_factor: number;
   };
   farm_steps: string[];
+  farm_plan: FarmStep[];
 }
 
 /** A live-token protocol: it already trades, shown for contrast, never mixed into the ranked board. */
@@ -601,33 +643,37 @@ export function buildBoard(snapshot: Snapshot): BoardRow[] {
   const scored = [...chosen.values()].map((p) => ({ p, v: valuate(p, snapshot.as_of, comps, families.get(p.slug) ?? null) }));
   scored.sort((a, b) => b.v.implied_value_usd - a.v.implied_value_usd || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
 
-  return scored.map(({ p, v }, i) => ({
-    rank: i + 1,
-    slug: p.slug,
-    name: p.name,
-    category: p.category,
-    chains: p.chains,
-    tvl_usd: p.tvl_usd,
-    change_7d: p.change_7d,
-    mcap_usd: p.mcap_usd,
-    listed_at: p.listed_at,
-    token_status: 'pre-token',
-    on_watchlist: watchlist.has(p.slug),
-    age_days: v.age_days,
-    implied_value_usd: v.implied_value_usd,
-    model: {
-      model_version: MODEL_VERSION,
-      sector: v.sector,
-      sector_multiple: v.sector_multiple,
-      momentum_factor: v.momentum_factor,
-      momentum_pct: v.momentum_pct,
-      maturity_factor: v.maturity_factor,
-      reach_factor: v.reach_factor,
-      family_reason: v.family_reason,
-      family_factor: v.family_factor,
-    },
-    farm_steps: farmSteps(p, v).map(stepText),
-  }));
+  return scored.map(({ p, v }, i) => {
+    const plan = farmSteps(p, v);
+    return {
+      rank: i + 1,
+      slug: p.slug,
+      name: p.name,
+      category: p.category,
+      chains: p.chains,
+      tvl_usd: p.tvl_usd,
+      change_7d: p.change_7d,
+      mcap_usd: p.mcap_usd,
+      listed_at: p.listed_at,
+      token_status: 'pre-token' as const,
+      on_watchlist: watchlist.has(p.slug),
+      age_days: v.age_days,
+      implied_value_usd: v.implied_value_usd,
+      model: {
+        model_version: MODEL_VERSION,
+        sector: v.sector,
+        sector_multiple: v.sector_multiple,
+        momentum_factor: v.momentum_factor,
+        momentum_pct: v.momentum_pct,
+        maturity_factor: v.maturity_factor,
+        reach_factor: v.reach_factor,
+        family_reason: v.family_reason,
+        family_factor: v.family_factor,
+      },
+      farm_steps: plan.map(stepText),
+      farm_plan: plan,
+    };
+  });
 }
 
 /** The live-token protocols, by market cap, shown for contrast with the ranked board. */

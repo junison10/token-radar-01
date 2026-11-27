@@ -105,6 +105,13 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
 
 .method { padding: var(--space-5) var(--space-6) var(--space-6); max-width: 900px; }
 .method h2 { font-size: 16px; margin: 0 0 var(--space-2); }
+.calbars { display: grid; gap: var(--space-2); margin: var(--space-3) 0 var(--space-5); max-width: 520px; }
+.calbar { display: grid; grid-template-columns: 140px 1fr 44px; align-items: center; gap: var(--space-3); font-size: 13px; }
+.calbar-label { color: var(--ink-soft); }
+.calbar-track { height: 10px; border-radius: 5px; background: var(--grid); overflow: hidden; }
+.calbar-track > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-soft), var(--accent)); }
+.calbar-value { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+
 .sector-table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); margin: var(--space-3) 0 var(--space-4); }
 .sector-table th, .sector-table td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--grid); }
 .sector-table th { font-size: 12px; text-transform: uppercase; color: var(--ink-soft); background: var(--plane); }
@@ -262,8 +269,21 @@ main#board { padding: var(--space-5) var(--space-6); outline: none; }
 .modelrows .row .v { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .panel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-soft); margin: 0 0 var(--space-2); }
-.plan { margin: 0; padding-left: 1.3em; display: grid; gap: var(--space-2); }
+.plan { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space-3); }
 .plan li { padding-left: 2px; }
+.plan li p { margin: 0 0 4px; }
+.stepmeta { display: flex; gap: 6px; flex-wrap: wrap; }
+.stepmeta span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--plane);
+  color: var(--ink-soft);
+}
+.stepmeta .cost::before { content: "\1F4B0  "; }
+.stepmeta .time::before { content: "\23F1  "; }
 
 @media (max-width: 720px) {
   .topbar, .controls, main#board, .livewrap, .foot { padding-left: var(--space-4); padding-right: var(--space-4); }

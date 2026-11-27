@@ -29,6 +29,7 @@
     methodSection: document.getElementById('methodSection'),
     sectorBody: document.getElementById('sectorBody'),
     calibrationSummary: document.getElementById('calibrationSummary'),
+    calBars: document.getElementById('calBars'),
     overlay: document.getElementById('overlay'),
     panelBody: document.querySelector('.panel #panelBody') || document.querySelector('#panelBody'),
     closePanel: document.getElementById('closePanel'),
@@ -205,7 +206,9 @@
     var r = rows.filter(function (x) { return x.slug === slug; })[0];
     if (!r) return;
     var m = r.model;
-    var planItems = r.farm_steps.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('');
+    var planItems = r.farm_plan.map(function (s) {
+      return '<li><p>' + escapeHtml(s.text) + '</p><div class="stepmeta"><span class="cost">' + escapeHtml(s.cost) + '</span><span class="time">' + escapeHtml(s.time) + '</span></div></li>';
+    }).join('');
     el.panelBody.innerHTML =
       '<h2 id="panelTitle">' + escapeHtml(r.name) + '</h2>' +
       '<p class="sub">' + escapeHtml(r.category || 'Uncategorized') + ' · ' + chainPills(r.chains) + ' · ' + ageLabel(r.age_days) +
@@ -270,6 +273,14 @@
     'cap with a ' + cal.rank_correlation.toFixed(2) + ' rank correlation, against ' + cal.tvl_only_rank_correlation.toFixed(2) +
     ' for TVL alone — ' + (cal.within_2x_share * 100).toFixed(0) + '% of them land within 2× of their real market cap, ' +
     'median error ' + Math.round((Math.exp(cal.median_abs_log_error) - 1) * 100) + '%.';
+
+  function calBar(label, value) {
+    var pct = Math.max(0, Math.min(100, Math.round(value * 100)));
+    return '<div class="calbar"><span class="calbar-label">' + escapeHtml(label) + '</span>' +
+      '<div class="calbar-track"><span style="width:' + pct + '%"></span></div>' +
+      '<span class="calbar-value">' + value.toFixed(2) + '</span></div>';
+  }
+  el.calBars.innerHTML = calBar('Sector-comps model', cal.rank_correlation) + calBar('TVL alone', cal.tvl_only_rank_correlation);
 
   function showBoard() {
     el.tabBoard.classList.add('active'); el.tabBoard.setAttribute('aria-pressed', 'true');
